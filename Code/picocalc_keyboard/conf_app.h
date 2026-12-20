@@ -1,7 +1,7 @@
 #ifndef CONF_APP_H
 #define CONF_APP_H
 
-#define BIOSVERSION      0x16
+#define BIOSVERSION      0x19  // local PicoCalc 1.9 RD
 
 #define SLAVE_ADDRESS    0x1F
 #define FIFO_SIZE        31

@@ -13,11 +13,6 @@ static volatile StandbyState standbyState = ST_READY;
 static volatile uint32_t standbySince;
 static volatile bool standbyDrain;
 
-// The stock LCD driver clamps an explicit zero to the first step.
-static bool standbyDimmed() {
-  return reg_get_value(REG_ID_BKL) <= LCD_BACKLIGHT_STEP && !reg_get_value(REG_ID_BK2);
-}
-
 static bool standbyActive() {
   StandbyState state = standbyState;
   return state == ST_GPIO || state == ST_BUS || state == ST_WAKE;
@@ -54,7 +49,7 @@ static uint8_t standbyRegister(bool write, uint8_t command) {
       standbyCancel();
       break;
     case ST_PULL:
-      if (standbyState == ST_READY && standbyDimmed()) {
+      if (standbyState == ST_READY && !reg_get_value(REG_ID_BKL) && !reg_get_value(REG_ID_BK2)) {
         standbySince = now;
         standbyLow();
         standbyState = ST_TEST_LOW;
@@ -74,7 +69,7 @@ static uint8_t standbyRegister(bool write, uint8_t command) {
         break;
       }
       if (standbyState != (command == ST_ARM ? ST_TEST_HIGH : ST_READY)) break;
-      if (!standbyDimmed()) break;
+      if (reg_get_value(REG_ID_BKL) || reg_get_value(REG_ID_BK2)) break;
       standbyDrain = true;
       standbySince = now;
       // A short press between the host's last FIFO read and ARM is a wake.

@@ -147,7 +147,7 @@ void receiveEvent(int howMany) {
   if (reg != REG_ID_STANDBY && standbyState != ST_READY) standbyCancel();
   switch (reg) {
     case REG_ID_STANDBY:
-      if (pmu_online == 1 && keycb_start && (howMany == 2 || (!is_write && howMany == 1))) {
+      if (pmu_online && keycb_start && !poweroff_delay_s) {
         write_buffer[0] = reg;
         write_buffer[1] = standbyRegister(is_write, is_write ? rcv_data[1] : 0);
       }
@@ -203,7 +203,7 @@ void receiveEvent(int howMany) {
       write_buffer_len = 2;
     }break;
     case REG_ID_OFF:{
-      if (is_write && howMany == 2 && !poweroff_delay_s) {
+      if (is_write && !poweroff_delay_s) {
         // Keep longer requests intact, including the original six seconds.
         poweroff_delay_s = rcv_data[1] < 2 ? 2 : rcv_data[1];
       }
