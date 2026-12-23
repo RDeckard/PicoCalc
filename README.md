@@ -11,6 +11,11 @@ This repository is organized into several main directories, each serving a speci
 
 Prebuilt binary files and firmware images.
 
+> This fork includes the **1.9 RD3** keyboard firmware in
+> [Code/picocalc_keyboard](Code/picocalc_keyboard/). Build it from source
+> for GP9 wake support. The BIOS images in `Bin/` are upstream releases
+> through version 1.7.
+
 * Contains ready-to-use firmware (e.g. .uf2, .bin, .hex)
 
 * Useful for users who want to flash the device directly without building from source
