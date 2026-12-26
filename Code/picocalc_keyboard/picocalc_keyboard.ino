@@ -26,6 +26,8 @@ uint8_t keycb_start = 0;
 uint8_t head_phone_status=LOW;
 
 XPowersPMU PMU;
+#include "shutdown.h"
+#include "maintenance.h"
 
 const uint8_t i2c_sda = CONFIG_PMU_SDA;
 const uint8_t i2c_scl = CONFIG_PMU_SCL;
@@ -120,6 +122,10 @@ void receiveEvent(int howMany) {
   uint8_t rcv_data[2];  // max size 2, protocol defined
   int received = 0;
 
+  // A malformed selection must not replay a previous DA or DB reply.
+  write_buffer[0] = 0;
+  write_buffer[1] = 0;
+  write_buffer_len = 2;
   if (Wire.available() < 1) return;
 
   receiveEventTick = millis();
@@ -138,18 +144,60 @@ void receiveEvent(int howMany) {
   const bool is_write = (rcv_data[0] & WRITE_MASK);
   const uint8_t reg = (rcv_data[0] & ~WRITE_MASK);
 
-  write_buffer[0] = 0;
-  write_buffer[1] = 0;
-  write_buffer_len = 2;
-  
   // Ordinary traffic means the host has restarted or changed firmware.
   // Drop a stale handshake even when the previous ACK was lost.
-  if (reg != REG_ID_STANDBY && standbyState != ST_READY) standbyCancel();
+  shutdownExpire(receiveEventTick);
+  if (reg != REG_ID_STANDBY && reg != SD_REG && standbyState != ST_READY)
+    standbyCancel();
   switch (reg) {
+#if VECT_TAB_OFFSET == 0x4000
+    case SD_REG:
+      if (pmu_online && keycb_start && !poweroff_delay_s) {
+        write_buffer[0] = reg;
+        write_buffer[1] = shutdownRegister(is_write, is_write ? rcv_data[1] : 0,
+                                           receiveEventTick);
+      }
+      break;
+    case 0x15: // AXP2101 PWROFF_EN, read-only snapshot
+    case 0x16: { // AXP2101 IRQLEVEL/OFFLEVEL/ONLEVEL, read-only snapshot
+      const int sample = reg == 0x15 ? shutdownEnable : shutdownTiming;
+      if (!is_write && pmu_online && keycb_start && sample >= 0) {
+        write_buffer[0] = reg;
+        write_buffer[1] = (uint8_t)sample;
+      }
+      break;
+    }
+    case 0x10: // controller update protocol
+    case 0x12: // active version, BCD major/minor and revision
+    case 0x17: // optional return to the running Pico menu
+    case 0x13: // request resident mode
+      if (pmu_online && keycb_start && !poweroff_delay_s &&
+          !shutdownPending() && maintenancePresent() && (biosReady || !trialResident())) {
+        if (!is_write && reg == 0x10) {
+          write_buffer[0] = 0xc1;
+          write_buffer[1] = 1;
+        } else if (!is_write && reg == 0x12) {
+          write_buffer[0] = 7;
+          write_buffer[1] = BIOSVERSION;
+        } else if (!is_write && reg == 0x17 && maintenanceSession()) {
+          write_buffer[0] = reg;
+          write_buffer[1] = 2;
+        } else if (is_write && reg == 0x13 && rcv_data[1] == 0x6e &&
+                   maintenanceSession() && reg_get_value(REG_ID_BKL) > 0) {
+          maintenanceRequested = 2;
+        } else if (is_write && reg == 0x13 && rcv_data[1] == 0x6d) {
+          maintenanceRequested = true;
+        }
+      }
+      break;
+#endif
     case REG_ID_STANDBY:
       if (pmu_online && keycb_start && !poweroff_delay_s) {
         write_buffer[0] = reg;
-        write_buffer[1] = standbyRegister(is_write, is_write ? rcv_data[1] : 0);
+        standbyRegister(is_write, is_write ? rcv_data[1] : 0);
+        // An IRQ immediately before ARM must not strand the host asleep.
+        if (shutdownPending() && standbyActive()) standbyPress();
+        write_buffer[1] = standbyState;
       }
       break;
     case REG_ID_VER: {
@@ -158,6 +206,13 @@ void receiveEvent(int howMany) {
     } break;  
     case REG_ID_FIF: {
       const struct fifo_item item = fifo_dequeue();
+#if VECT_TAB_OFFSET == 0x4000
+      if (!is_write && maintenanceMenuKey(item, receiveEventTick)) {
+        write_buffer[0] = KEY_STATE_PRESSED;
+        write_buffer[1] = KEY_F1;
+        break;
+      }
+#endif
       write_buffer[0] = (uint8_t)item.state;
       write_buffer[1] = (uint8_t)item.key;
     } break;
@@ -203,6 +258,7 @@ void receiveEvent(int howMany) {
       write_buffer_len = 2;
     }break;
     case REG_ID_OFF:{
+      if (shutdownPending()) break;
       if (is_write && !poweroff_delay_s) {
         // Keep longer requests intact, including the original six seconds.
         poweroff_delay_s = rcv_data[1] < 2 ? 2 : rcv_data[1];
@@ -211,11 +267,23 @@ void receiveEvent(int howMany) {
       write_buffer[1] = 1;
     }break;
     case REG_ID_RST:{
+      if (shutdownPending()) break;
       if(is_write){
-        delay(rcv_data[1]*1000); 
+#if VECT_TAB_OFFSET == 0x4000
+        if (trialResident() && rcv_data[1] > 6) {
+          for (uint8_t seconds = rcv_data[1]; seconds; --seconds) {
+            feedIfReady();
+            delay(1000);
+          }
+        } else
+#endif
+        delay(rcv_data[1]*1000);
       }else{
         delay(1000);
       }
+#if VECT_TAB_OFFSET == 0x4000
+      rememberMaintenance(false);
+#endif
       NVIC_SystemReset();
     }break;
     default: {
@@ -231,7 +299,9 @@ void receiveEvent(int howMany) {
 void requestEvent() {
   requestEventTick = millis();
   if (write_buffer_len > 0 && write_buffer_len <= sizeof(write_buffer)) {
-    Wire.write(write_buffer,write_buffer_len );
+    if (Wire.write(write_buffer,write_buffer_len) == 2 &&
+        write_buffer[0] == SD_REG && write_buffer[1] == SD_READY)
+      shutdownReplied = true;
   } else {
 	  write_buffer_len = 2;
 	  write_buffer[0]=0;
@@ -305,6 +375,14 @@ void check_pmu_int() {
   if (!pmu_online) return;
   
   if (poweroff_delay_s) {
+#if VECT_TAB_OFFSET == 0x4000
+    if (trialResident() && poweroff_delay_s > 6) {
+      for (uint8_t seconds = poweroff_delay_s; seconds; --seconds) {
+        feedIfReady();
+        delay(1000);
+      }
+    } else
+#endif
     delay(1000UL * poweroff_delay_s);
     PMU.shutdown();
     return;
@@ -320,6 +398,7 @@ void check_pmu_int() {
 
     // Get PMU Interrupt Status Register
     uint32_t status = PMU.getIrqStatus();
+    const uint32_t detected = millis();
     Serial1.print("STATUS => HEX:");
     Serial1.print(status, HEX);
     Serial1.print(" BIN:");
@@ -342,6 +421,12 @@ void check_pmu_int() {
       //
       PMU.shutdown();
     }
+    // XPowers narrows a failed INTSTS2 read (-1) to 0xff. All key
+    // events, battery and USB connect/disconnect then appear at once.
+    // Retry once after the critical path. Never synthesize a long press
+    // from a second ambiguous sample. A fresh press may be necessary.
+    if ((status & 0xff00u) == 0xff00u) status = PMU.getIrqStatus();
+    const bool keyValid = (status & 0xff00u) != 0xff00u;
     if (PMU.isGaugeWdtTimeoutIrq()) {
       Serial1.println("isWdtTimeout");
     }
@@ -354,14 +439,14 @@ void check_pmu_int() {
     if (PMU.isBatWorkUnderTemperatureIrq()) {
       Serial1.println("isBatWorkUnderTemperature");
     }
-    if (PMU.isVbusInsertIrq()) {
+    if (keyValid && PMU.isVbusInsertIrq()) {
       Serial1.println("isVbusInsert");
     }
-    if (PMU.isVbusRemoveIrq()) {
+    if (keyValid && PMU.isVbusRemoveIrq()) {
       Serial1.println("isVbusRemove");
       stop_chg();
     }
-    if (PMU.isBatInsertIrq()) {
+    if (keyValid && PMU.isBatInsertIrq()) {
       pcnt = PMU.getBatteryPercent();
       if (pcnt < 0) {  // disconnect
         pcnt = 0;
@@ -371,15 +456,16 @@ void check_pmu_int() {
       reg_set_value(REG_ID_BAT,pcnt);
       Serial1.println("isBatInsert");
     }
-    if (PMU.isBatRemoveIrq()) {
+    if (keyValid && PMU.isBatRemoveIrq()) {
       reg_set_value(REG_ID_BAT,0);
       Serial1.println("isBatRemove");
       stop_chg();
     }
 
-    if (PMU.isPekeyShortPressIrq()) {
+    if (keyValid && PMU.isPekeyShortPressIrq()) {
       Serial1.println("isPekeyShortPress");
       noInterrupts();
+      shutdownExpire(millis());
       if (!standbyPress()) key_cb(KEY_POWER, KEY_STATE_PRESSED);
       interrupts();
 
@@ -395,21 +481,15 @@ void check_pmu_int() {
       printPMU();
     }
 
-    if (PMU.isPekeyLongPressIrq()) {
+    if (keyValid && PMU.isPekeyLongPressIrq()) {
+      shutdownLongPress(detected);
       Serial1.println("isPekeyLongPress");
-      //Serial1.println("write pmu data buffer .");
-      //uint8_t data[4] = {1, 2, 3, 4};
-      //PMU.writeDataBuffer(data, XPOWERS_AXP2101_DATA_BUFFER_SIZE);
-      digitalWrite(PA13, LOW);
-      digitalWrite(PA14, LOW);
-      PMU.setChargingLedMode(XPOWERS_CHG_LED_CTRL_CHG);
-      PMU.shutdown();
     }
 
-    if (PMU.isPekeyNegativeIrq()) {
+    if (keyValid && PMU.isPekeyNegativeIrq()) {
       Serial1.println("isPekeyNegative");
     }
-    if (PMU.isPekeyPositiveIrq()) {
+    if (keyValid && PMU.isPekeyPositiveIrq()) {
       Serial1.println("isPekeyPositive");
     }
 
@@ -455,6 +535,7 @@ void check_pmu_int() {
     // Clear PMU Interrupt Status Register
     PMU.clearIrqStatus();
   }
+  shutdownPoll();
 }
 
 /*
@@ -462,9 +543,15 @@ void check_pmu_int() {
  * PC8 keyboard_bl
  */
 void setup() {
-  pinMode(PA13, OUTPUT);  // pico enable
-  digitalWrite(PA13, LOW);
   reg_init();
+  bool liveMenu = false;
+#if VECT_TAB_OFFSET == 0x4000
+  liveMenu = resumeMaintenance();
+#endif
+  if (!liveMenu) {
+    pinMode(PA13, OUTPUT);
+    digitalWrite(PA13, LOW);
+  }
 
   delay(10);
   
@@ -485,6 +572,9 @@ void setup() {
     Serial1.println("PMU is not online...");
   } else {
     pmu_online = 1;
+    // Read before starting the Pico, never write either protection register.
+    shutdownEnable = PMU.readRegister(0x22);
+    shutdownTiming = PMU.readRegister(0x27);
     Serial1.printf("getID:0x%x\n", PMU.getChipID());
   }
    
@@ -531,13 +621,17 @@ void setup() {
 
   pin = PA8;
   analogWriteFrequency(10000);
-  analogWrite(pin, LCD_BACKLIGHT_STEP);
+  analogWrite(pin, reg_get_value(REG_ID_BKL));
 
   keyboard_init();
   keyboard_set_key_callback(key_cb);
   lcd_backlight_update(0);
   
-  digitalWrite(PA13, HIGH);
+#if VECT_TAB_OFFSET == 0x4000
+  if (reg_get_value(REG_ID_BK2)) kbd_backlight_update(0);
+  menuStart = millis();
+#endif
+  if (!liveMenu) digitalWrite(PA13, HIGH);
 
 
   // It is necessary to disable the detection function of the TS pin on the
@@ -624,11 +718,19 @@ void ResetI2CBus()
 }
 
 void loop() {
+#if VECT_TAB_OFFSET == 0x4000
+  feedIfReady();
+#endif
   check_pmu_int();
+#if VECT_TAB_OFFSET == 0x4000
+  maintenancePoll();
+#endif
   standbyExpireProbe();
   updateIndicators(false);
-  if (standbyActive()) {
-    // Mute the speaker amps until the host acknowledges wake or cancels.
+  if (standbyActive() || shutdownPending()) {
+    // Use the ordinary 1 ms tick while saving. A silent host may still be
+    // working. Keep Wire available for a late COMMIT/ABORT and skip the
+    // 10 ms scan delay and the 2.5 s bus reset until this request ends.
     // check_hp_det() samples the jack again on the first awake pass.
     digitalWrite(PA14, LOW);
     // Keep Wire and the power-key IRQ live. The F1 HAL accounts for elapsed
@@ -637,7 +739,7 @@ void loop() {
     const HAL_TickFreqTypeDef normal = HAL_GetTickFreq();
     if (standbyState == ST_GPIO) HAL_SetTickFreq(HAL_TICK_FREQ_10HZ);
     noInterrupts();
-    if (!pmu_flag && standbyActive()) {
+    if (!pmu_flag && (standbyActive() || shutdownPending())) {
       __DSB();
       __WFI();
     }
@@ -647,6 +749,10 @@ void loop() {
     return;
   }
   keyboard_process();
+#if VECT_TAB_OFFSET == 0x4000
+  // First working scan after setup, PMU processing and a running system tick.
+  acknowledgeStartup();
+#endif
   if (!standbyActive() && millis() > 10000) {
     if ( ((millis() - receiveEventTick) > 2500) || ((millis() - requestEventTick) > 2500)  )
     {
