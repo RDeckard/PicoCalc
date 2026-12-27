@@ -1,6 +1,6 @@
 # Code 
 
-The [RD7 BIOS](picocalc_keyboard/README.md) and [V4 recovery loader](picocalc_recovery/README.md)
+The [RD8 BIOS](picocalc_keyboard/README.md) and [V4 recovery loader](picocalc_recovery/README.md)
 run on the STM32 motherboard controller. Use the recovery guide to build
 them together.
 

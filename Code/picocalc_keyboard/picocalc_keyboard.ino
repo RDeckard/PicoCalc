@@ -20,7 +20,9 @@
 TwoWire Wire2 = TwoWire(CONFIG_PMU_SDA, CONFIG_PMU_SCL);
 volatile bool pmu_flag = 0;
 uint8_t pmu_online = 0;
+static const uint8_t FAST_OFF_SECONDS = 2;
 static volatile uint8_t poweroff_delay_s = 0; // written by Wire, consumed in loop()
+static volatile bool poweroff_started;
 uint8_t keycb_start = 0;
 
 uint8_t head_phone_status=LOW;
@@ -147,7 +149,9 @@ void receiveEvent(int howMany) {
   // Ordinary traffic means the host has restarted or changed firmware.
   // Drop a stale handshake even when the previous ACK was lost.
   shutdownExpire(receiveEventTick);
-  if (reg != REG_ID_STANDBY && reg != SD_REG && standbyState != ST_READY)
+  // Extension probes and invalid requests must leave a wake handshake intact.
+  if (reg != REG_ID_STANDBY && reg != SD_REG && reg != REG_ID_FAST_OFF &&
+      reg != REG_ID_LCD_OFF && standbyState != ST_READY)
     standbyCancel();
   switch (reg) {
 #if VECT_TAB_OFFSET == 0x4000
@@ -177,7 +181,7 @@ void receiveEvent(int howMany) {
           write_buffer[0] = 0xc1;
           write_buffer[1] = 1;
         } else if (!is_write && reg == 0x12) {
-          write_buffer[0] = 7;
+          write_buffer[0] = 8;
           write_buffer[1] = BIOSVERSION;
         } else if (!is_write && reg == 0x17 && maintenanceSession()) {
           write_buffer[0] = reg;
@@ -193,8 +197,11 @@ void receiveEvent(int howMany) {
 #endif
     case REG_ID_STANDBY:
       if (pmu_online && keycb_start && !poweroff_delay_s) {
-        write_buffer[0] = reg;
         standbyRegister(is_write, is_write ? rcv_data[1] : 0);
+        // A host whose LCD stayed at 16 can still use light sleep and
+        // poll the FIFO. Only advertise READY when ARM can succeed.
+        if (!is_write && standbyState == ST_READY && !standbyLightsOff()) break;
+        write_buffer[0] = reg;
         // An IRQ immediately before ARM must not strand the host asleep.
         if (shutdownPending() && standbyActive()) standbyPress();
         write_buffer[1] = standbyState;
@@ -216,9 +223,22 @@ void receiveEvent(int howMany) {
       write_buffer[0] = (uint8_t)item.state;
       write_buffer[1] = (uint8_t)item.key;
     } break;
+    case REG_ID_LCD_OFF:
+      if (!is_write) {
+        write_buffer[0] = reg;
+        write_buffer[1] = 0xb0;
+      } else if (rcv_data[1] == 0) {
+        reg_set_value(REG_ID_BKL, 0);
+        lcd_backlight_update(0);
+        write_buffer[0] = reg;
+        write_buffer[1] = 0;
+      }
+      break;
     case REG_ID_BKL: {
       if (is_write) {
-        reg_set_value(REG_ID_BKL, rcv_data[1]);
+        // Old hosts can restore a saved zero at boot. Keep that write
+        // visible, but never undo an Alt shortcut on a read.
+        reg_set_value(REG_ID_BKL, rcv_data[1] ? rcv_data[1] : LCD_BACKLIGHT_STEP);
         lcd_backlight_update(0);
       }
       write_buffer[0] = reg;
@@ -257,17 +277,29 @@ void receiveEvent(int howMany) {
       write_buffer[1] = js_bits;
       write_buffer_len = 2;
     }break;
+    case REG_ID_FAST_OFF:
+      if (!pmu_online || !keycb_start || !biosReady || maintenanceRequested ||
+          standbyState != ST_READY || shutdownPending() || poweroff_delay_s) break;
+      if (!is_write) {
+        write_buffer[0] = reg;
+        write_buffer[1] = 0xa2;
+      } else if (rcv_data[1] == FAST_OFF_SECONDS) {
+        poweroff_delay_s = FAST_OFF_SECONDS;
+        write_buffer[0] = reg;
+        write_buffer[1] = FAST_OFF_SECONDS;
+      }
+      break;
     case REG_ID_OFF:{
-      if (shutdownPending()) break;
-      if (is_write && !poweroff_delay_s) {
-        // Keep longer requests intact, including the original six seconds.
-        poweroff_delay_s = rcv_data[1] < 2 ? 2 : rcv_data[1];
+      if (shutdownPending() || maintenanceRequested || poweroff_delay_s == FAST_OFF_SECONDS) break;
+      if (is_write && !poweroff_started) {
+        // Stock firmware uses the last request before the delay begins.
+        poweroff_delay_s = rcv_data[1] < 6 ? 6 : rcv_data[1];
       }
       write_buffer[0] = reg;
       write_buffer[1] = 1;
     }break;
     case REG_ID_RST:{
-      if (shutdownPending()) break;
+      if (shutdownPending() || poweroff_delay_s == FAST_OFF_SECONDS) break;
       if(is_write){
 #if VECT_TAB_OFFSET == 0x4000
         if (trialResident() && rcv_data[1] > 6) {
@@ -375,15 +407,20 @@ void check_pmu_int() {
   if (!pmu_online) return;
   
   if (poweroff_delay_s) {
-#if VECT_TAB_OFFSET == 0x4000
-    if (trialResident() && poweroff_delay_s > 6) {
-      for (uint8_t seconds = poweroff_delay_s; seconds; --seconds) {
-        feedIfReady();
-        delay(1000);
+    // Freeze the delay before sampling it. A PMU retry must not start
+    // a second countdown, even if the original I2C reply was lost.
+    if (!poweroff_started) {
+      poweroff_started = true;
+      const uint8_t seconds = poweroff_delay_s;
+      if (trialResident() && seconds > 6) {
+        for (uint8_t left = seconds; left; --left) {
+          feedIfReady();
+          delay(1000);
+        }
+      } else {
+        delay(1000UL * seconds);
       }
-    } else
-#endif
-    delay(1000UL * poweroff_delay_s);
+    }
     PMU.shutdown();
     return;
   }

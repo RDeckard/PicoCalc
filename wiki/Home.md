@@ -2,7 +2,7 @@
 
 # 📝 Contributing to the PicoCalc Wiki
 
-For the RD7 BIOS and V4 recovery loader, see the [F4 guide for this fork](https://github.com/RDeckard/PicoCalc/blob/master/Code/picocalc_recovery/README.md).
+For the RD8 BIOS and V4 recovery loader, see the [F4 guide for this fork](https://github.com/RDeckard/PicoCalc/blob/master/Code/picocalc_recovery/README.md).
 The Arduino upload and SD formatting guides describe ClockworkPi's original setup.
 
 To keep everything organized and consistent, please follow these guidelines when editing or adding wiki pages.

@@ -36,6 +36,10 @@ static void standbyCancel() {
   standbyState = ST_READY;
 }
 
+static bool standbyLightsOff() {
+  return !reg_get_value(REG_ID_BKL) && !reg_get_value(REG_ID_BK2);
+}
+
 // Called in Wire's receive handler. An interrupted probe cannot leave the
 // output enabled indefinitely. Only a completed low/high test permits ARM.
 static uint8_t standbyRegister(bool write, uint8_t command) {
@@ -49,7 +53,7 @@ static uint8_t standbyRegister(bool write, uint8_t command) {
       standbyCancel();
       break;
     case ST_PULL:
-      if (standbyState == ST_READY && !reg_get_value(REG_ID_BKL) && !reg_get_value(REG_ID_BK2)) {
+      if (standbyState == ST_READY && standbyLightsOff()) {
         standbySince = now;
         standbyLow();
         standbyState = ST_TEST_LOW;
@@ -69,7 +73,7 @@ static uint8_t standbyRegister(bool write, uint8_t command) {
         break;
       }
       if (standbyState != (command == ST_ARM ? ST_TEST_HIGH : ST_READY)) break;
-      if (reg_get_value(REG_ID_BKL) || reg_get_value(REG_ID_BK2)) break;
+      if (!standbyLightsOff()) break;
       standbyDrain = true;
       standbySince = now;
       // A short press between the host's last FIFO read and ARM is a wake.

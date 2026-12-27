@@ -24,6 +24,13 @@ enum reg_id
   REG_ID_LAST,
 };
 
+// Extension commands have no entry in the register array.
+enum command_id
+{
+  REG_ID_FAST_OFF = 0x28,
+  REG_ID_LCD_OFF = 0x29,
+};
+
 #define CFG_OVERFLOW_ON   (1 << 0) //When a FIFO overflow happens, should the new entry still be pushed, overwriting the oldest one. If 0 then new entry is lost.
 #define CFG_OVERFLOW_INT  (1 << 1) //Should an interrupt be generated when a FIFO overflow happens
 #define CFG_CAPSLOCK_INT  (1 << 2) //Should an interrupt be generated when Caps Lock is toggled.

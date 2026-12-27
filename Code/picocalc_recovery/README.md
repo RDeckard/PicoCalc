@@ -18,7 +18,7 @@ which loader is installed. For a stock board, see [First installation](#first-in
 2. Charge above 20%, eject the card safely and insert it. Disconnect USB
    data and keep the power supply stable. Hold **F1** at startup to open
    the SD menu, then press **F4**.
-3. Check **Current** and **Available**. For this build, expect **1.9 RD7**
+3. Check **Current** and **Available**. For this build, expect **1.9 RD8**
    under **Available**. Press **Esc** to cancel or **Enter** to proceed.
    If the first screen says **Continue**, release Enter and press it again
    when prompted. **Reinstall** writes the same version again.
@@ -69,6 +69,14 @@ bash build.sh
 Only `out/UPDATE.PCR` goes on the SD card. The script also produces
 `out/resident.bin` and `out/app.bin` for verification. The application
 starts at `0x08004000` and has 47 KiB available before the metadata page.
+
+To check I²C replies and power-off delays offline, run the linked BIOS
+with Python 3, Unicorn 2 and pyelftools. This test simulates peripherals
+and records requested delays. It does not measure physical timing.
+
+```sh
+python3 tests/test_keyboard.py
+```
 
 To test interruption handling on the host, supply a second package
 (`next.PCR`) with a different version and first-boot confirmation support.

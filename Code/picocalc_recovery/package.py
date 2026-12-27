@@ -18,5 +18,5 @@ if __name__=="__main__":
     import sys
     d=Path(sys.argv[1])
     app=(d/'app.bin').read_bytes()
-    (d/'UPDATE.PCR').write_bytes(package(app,0x1907))
-    print("RD7",len(app),"B, free",48128-len(app),"B, PCR",24+len(app),"B")
+    (d/'UPDATE.PCR').write_bytes(package(app,0x1908))
+    print("RD8",len(app),"B, free",48128-len(app),"B, PCR",24+len(app),"B")

@@ -2,7 +2,7 @@
 
 > **ClockworkPi standalone BIOS only.** The upload and restore steps below
 > write from the start of STM32 flash and can erase an installed recovery
-> loader. For this fork's RD7 firmware, use the [V4 build and F4 update guide](https://github.com/RDeckard/PicoCalc/blob/master/Code/picocalc_recovery/README.md).
+> loader. For this fork's RD8 firmware, use the [V4 build and F4 update guide](https://github.com/RDeckard/PicoCalc/blob/master/Code/picocalc_recovery/README.md).
 > You cannot install V4 by uploading the keyboard sketch.
 
 This guide walks you through setting up your Arduino environment to develop for the PicoCalc keyboard (STM32F103R8T6) microcontroller using the [STM32duino Arduino Core](https://github.com/stm32duino/Arduino_Core_STM32). It also includes instructions to manually install the [XPowersLib](https://github.com/cuu/XPowersLib.git) library.

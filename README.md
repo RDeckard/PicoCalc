@@ -1,6 +1,6 @@
 # PicoCalc – A cost-effective portable MCU terminal 
 
-This fork adds the [1.9 RD7 BIOS](Code/picocalc_keyboard/README.md) for the
+This fork adds the [1.9 RD8 BIOS](Code/picocalc_keyboard/README.md) for the
 PicoCalc motherboard. It controls the keyboard, backlights, standby and power.
 The OS runs separately on the Raspberry Pi Pico.
 
@@ -15,7 +15,7 @@ The OS runs separately on the Raspberry Pi Pico.
 
 [Bin/](Bin/) contains ClockworkPi's original firmware and SD files. Its
 standalone BIOS images overwrite the recovery loader when flashed at the
-start of STM32 memory. Keep them separate from RD7 updates.
+start of STM32 memory. Keep them separate from RD8 updates.
 
 ![picocalc](wiki/PicoCalc.png)
 
