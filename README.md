@@ -1,67 +1,28 @@
 # PicoCalc – A cost-effective portable MCU terminal 
 
-![picocalc](https://github.com/clockworkpi/PicoCalc/blob/master/wiki/PicoCalc.png)
+This fork adds the [1.9 RD7 BIOS](Code/picocalc_keyboard/README.md) for the
+PicoCalc motherboard. It controls the keyboard, backlights, standby and power.
+The OS runs separately on the Raspberry Pi Pico.
 
+## Can I update the BIOS with F4?
 
-## Repository Structure
+- **Compatible recovery loader already installed on the STM32** — use a
+  [compatible SD menu](https://github.com/RDeckard/uf2loader#usb-access-and-bios-updates). Follow the [F4 update and recovery guide](Code/picocalc_recovery/README.md)
+  to build or install `UPDATE.PCR`.
+- **Stock or unknown motherboard** — F4 cannot install the recovery loader.
+  Check the [first installation requirements](Code/picocalc_recovery/README.md#first-installation)
+  before writing to the STM32.
 
-This repository is organized into several main directories, each serving a specific purpose in the PicoCalc project:
+[Bin/](Bin/) contains ClockworkPi's original firmware and SD files. Its
+standalone BIOS images overwrite the recovery loader when flashed at the
+start of STM32 memory. Keep them separate from RD7 updates.
 
-### `Bin/`
-
-Prebuilt binary files and firmware images.
-
-> `Bin/` contains the upstream BIOS images. For GP9 wake, build
-> [keyboard firmware 1.9 RD3](Code/picocalc_keyboard/) from source.
-
-* Contains ready-to-use firmware (e.g. .uf2, .bin, .hex)
-
-* Useful for users who want to flash the device directly without building from source
-
-* May include release builds and test/debug versions
-
-## `Code/`
-
-Source code for firmware and software components.
-
-* Main application logic for PicoCalc
-
-* Hardware drivers and low-level interfaces
-
-* Build configurations and toolchain setup
-
-* May include experimental features and development branches
-
-This is the directory you should look at if you want to:
-
-* Modify functionality
-
-* Add features
-
-* Rebuild firmware
-
-
-## `wiki/`
-
-Project documentation and additional resources.
-
-* Usage guides
-
-* Development notes
-
-* Design explanations
-
-* Troubleshooting and FAQs
-
-This section is intended to complement the README with more detailed or evolving documentation.
-
-
----
+![picocalc](wiki/PicoCalc.png)
 
 ## 📌 Features
 - Supports the Raspberry Pi **Pico H**/**Pico WH** series and various compatible modules.
 - **Expandable hardware** with SPI/I²C/UART for external peripherals.
-- **Support for Micropython & C/C++ development** using the Raspberry Pi Pico SDK.
+- **MicroPython and C/C++ development** for the Raspberry Pi Pico.
 - **Customizable keypad & UI**, allowing users to modify functionalities.
 - **USB Type-C** for power and multifunctional design, default is Pico’s serial port.
 - **Compatible with 3D-printed cases**, making it an ideal DIY project.
@@ -69,13 +30,10 @@ This section is intended to complement the README with more detailed or evolving
 ---
 ## 🛠 Development & Customization  
 
-PicoCalc supports **C/C++ development** via Pico SDK,The firmware can be modified to include new features such as:
+Use the **Raspberry Pi Pico SDK** to develop C/C++ applications for the Pico.
+You can draw graphs, read external sensors over I²C or SPI, and customise the keyboard and user interface.
 
-- Graphing functions and scientific calculations.
-- I²C/SPI communication for interfacing with external sensors.
-- Keyboard remapping and custom UI modifications. 
-
-See the [Code](https://github.com/clockworkpi/PicoCalc/tree/master/Code) directory and [Wiki](https://github.com/clockworkpi/PicoCalc/wiki) for sample applications and quick start.
+See [Code/](Code/README.md) for sample applications and [wiki/](wiki/) for development guides.
 
 ---
 
@@ -86,7 +44,7 @@ See the [Code](https://github.com/clockworkpi/PicoCalc/tree/master/Code) directo
 - Wiki: [Wiki](https://github.com/clockworkpi/PicoCalc/wiki)  
 
 
-##  Download the latest firmware & SD card files
+## ClockworkPi firmware and SD files
 
-Go to → [Releases page](https://github.com/clockworkpi/PicoCalc/releases)  
+[Upstream releases](https://github.com/clockworkpi/PicoCalc/releases) include the original firmware and SD card files.
 

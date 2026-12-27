@@ -1,5 +1,10 @@
 # Setting Up Arduino Development for PicoCalc keyboard
 
+> **ClockworkPi standalone BIOS only.** The upload and restore steps below
+> write from the start of STM32 flash and can erase an installed recovery
+> loader. For this fork's RD7 firmware, use the [V4 build and F4 update guide](https://github.com/RDeckard/PicoCalc/blob/master/Code/picocalc_recovery/README.md).
+> You cannot install V4 by uploading the keyboard sketch.
+
 This guide walks you through setting up your Arduino environment to develop for the PicoCalc keyboard (STM32F103R8T6) microcontroller using the [STM32duino Arduino Core](https://github.com/stm32duino/Arduino_Core_STM32). It also includes instructions to manually install the [XPowersLib](https://github.com/cuu/XPowersLib.git) library.
 
 ## 1. Install Arduino IDE
@@ -53,13 +58,15 @@ open Code/picocalc_keyboard/picocalc_keyboard.ino in Arduino IDE
 
 
 ## 6. Upload Code to PicoCalc Keyboard
-To upload your code:
+Before a standalone upload, identify the controller and serial port and make
+a verified backup of the full flash. Change DIP switches only with the
+board powered off. If the board already uses F4 recovery, stop here.
 
-1. Connect the picocalc board to your PC using a usb type-c cable.
-2. Set the **DIP 1** to ON
+1. With the board off, set **DIP 1** to ON.
+2. Connect the PicoCalc motherboard to your PC with a USB-C cable.
 3. Long-Press the **Power On** button to power on.
 4. Click the **Upload** button in Arduino IDE.
-5. After upload, set **DIP 1** to OFF
+5. After upload, disconnect power and set **DIP 1** to OFF.
 
 Here is a screenshot of working arduino ide:  
 
@@ -74,7 +81,11 @@ DIP switches are on the back of picocalc mainboard
 * XPowersLib 0.2.3 (cuu mod)
 
 
-# Flash pre-compiled firmware 
+# Flash a standalone ClockworkPi BIOS
+
+These examples use the older v1.6 image and `/dev/ttyUSB0`. Verify both
+against your board before using any write command. They replace the
+firmware at `0x08000000`, including any recovery loader.
 
 - Put DIP 1 ON
 - Connect PicoCalc with USB Type-C cable
@@ -128,12 +139,15 @@ here is the sample screenshot:
 
 ## Extracting firmware
 
-Also if We want extract firmware from keyboard,here is the steps:  
+The example below reads **64 KiB**. It is only a full backup on a 64 KiB
+part. On a verified 128 KiB controller read 131072 bytes instead. The
+device family alone does not establish capacity. Choose an unused backup
+filename and compare two independent reads before writing.
 
-- Put DIP 1 ON
-- Connect PicoCalc with USB Type-C cable
-- sudo stm32flash -r PicoCalc_BIOS_v1.6.bin -S 0x08000000:65536 /dev/ttyUSB0
-- Put DIP 1 OFF
+- Set DIP 1 to ON with the board off.
+- Connect the motherboard via USB-C and identify its serial port.
+- `sudo stm32flash -r board-backup.bin -S 0x08000000:65536 /dev/ttyUSB0`
+- Disconnect power and set DIP 1 to OFF.
 
 here is sample correct extracting logs from linux :  
 ```
@@ -155,10 +169,13 @@ Memory read
 Read address 0x08010000 (100.00%) Done.
 ```
 
-### Write firmware bin file back to the keyboard
+### Restore a standalone 64 KiB backup
 
-```
-sudo stm32flash -w PicoCalc_BIOS_v1.6.bin -v -S 0x08000000 /dev/ttyUSB0
+Use the verified copy from the same board. Re-enter serial programming
+mode as above and confirm the port again before writing.
+
+```sh
+sudo stm32flash -w board-backup.bin -v -S 0x08000000:65536 /dev/ttyUSB0
 ```
 
 sample writing back log: 

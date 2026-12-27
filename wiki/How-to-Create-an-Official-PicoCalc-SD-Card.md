@@ -1,6 +1,9 @@
 # How to Create an Official PicoCalc SD Card  
 
-The purpose of this wiki is to document the partitioning and creation process of the official PicoCalc SD card.
+Use this procedure only to prepare a **blank** card with ClockworkPi's
+original layout. A [BIOS update with F4](https://github.com/RDeckard/PicoCalc/blob/master/Code/picocalc_recovery/README.md)
+uses the existing FAT32 card. Repartitioning it destroys saved programs,
+OS backups and any BIOS recovery files.
 
 ⚠ Warning: This process involves disk partitioning and formatting, which may result in data loss if performed incorrectly. Do not proceed unless you have sufficient experience with Linux system administration.
 
@@ -12,21 +15,27 @@ We are not responsible for any data loss or damage caused by improper use of the
 ```bash
 #!/bin/bash
 
+set -eu
+if [[ $# != 1 || ! "$1" =~ ^sd[a-z]+$ ]]; then
+  echo "Expected a USB card reader device name such as sdb"
+  exit 1
+fi
 DEVICE="/dev/$1"
-
-if [ -z "$DEVICE" ]; then
-  echo "No disk"
-  exit 1
-fi
-
-if [ ! -b "$DEVICE" ]; then
-  echo "$DEVICE not existed"
+if [[ ! -b "$DEVICE" || "$(lsblk -dnro TYPE "$DEVICE")" != disk ]]; then
+  echo "Cannot identify a whole disk at $DEVICE"
   exit 1
 fi
 
 
-echo "Warn: $DEVICE will be destroyed and all data on this disk will be lost,Do you want to continue?"
-read -p "Confirm？(y/n) " confirm
+lsblk -o NAME,MODEL,SIZE,TYPE,MOUNTPOINTS "$DEVICE"
+mounts=$(lsblk -nro MOUNTPOINTS "$DEVICE")
+if [[ -n "${mounts//[[:space:]]/}" ]]; then
+  echo "Unmount all partitions on this card first."
+  exit 1
+fi
+
+echo "All data on $DEVICE will be erased."
+read -r -p "Erase this disk? (y/n) " confirm
 if [ "$confirm" != "y" ]; then
   echo "Canceled"
   exit 1
@@ -40,7 +49,7 @@ echo "Create msdos partition table..."
 parted "$DEVICE" mklabel msdos
 
 
-TOTAL_SIZE=$(lsblk -bno SIZE "$DEVICE")
+TOTAL_SIZE=$(lsblk -bdno SIZE "$DEVICE")
 SIZE_MB=$(( TOTAL_SIZE / 1024 / 1024 ))
 
 
@@ -54,7 +63,7 @@ parted "$DEVICE" mkpart primary fat32 1MiB ${PART1_SIZE}MiB
 sleep 2
 
 echo "Format first partition FAT32..."
-mkfs.fat -F32 -v -I  "${DEVICE}1"
+mkfs.fat -F32 -v "${DEVICE}1"
 
 
 echo "Create second partition in size 32MB..."
@@ -67,30 +76,30 @@ fdisk -l "$DEVICE"
 
 ## How to Use the Script
 
-- Insert a blank SD card into your computer.
-- Run the script:
+Save the script as `partition_usb_32mb.sh`. It assumes a USB card reader
+with a disk name such as `sdb` and partitions named `sdb1` and `sdb2`.
+Use `lsblk -o NAME,MODEL,SIZE,TYPE,MOUNTPOINTS` before and after inserting
+the blank card. Verify its identity and unmount its partitions. Replace
+`CARD_DEVICE` below with the verified disk name, without `/dev/`.
+
 ```bash
-sudo ./partition_usb_32mb.sh sdb
+sudo bash partition_usb_32mb.sh CARD_DEVICE
 ```
-(Replace "sdb" with the correct device name for your SD card.) 
 
-***BE CAREFUL ABOUT THIS***  
-***BE CAREFUL ABOUT THIS***  
-***BE CAREFUL ABOUT THIS***  
+The first partition holds FAT32 files. Copy the contents of the
+[original Pico 1 SD directory](https://github.com/clockworkpi/PicoCalc/tree/master/Bin/PicoCalc%20SD)
+to its root if you want ClockworkPi's setup.
 
-If you are not careful, all the original data on the disk will be destroyed.  
+## Optional FUZIX filesystem
 
-This script prepares the SD card for PicoMite, uLisp, NES emulators, and other Pico firmware using the fatfs library.
+FUZIX uses the second, 32 MiB partition. Obtain a matching `filesystem.img`
+from your FUZIX build. A UF2 is the Pico application, not a filesystem
+image. Verify the partition size, device name and unmounted state again.
+Replace `SECOND_PARTITION` with that partition's name. This command
+overwrites data on the selected partition.
 
-Additionally, FUZIX can use `/dev/sdb2` (32MB partition) as its root filesystem, as FUZIX supports a maximum partition size of 32MB.
-
-## Flashing the FUZIX 32MB Image
-- Download the FUZIX image:  
- [PicoCalc_Fuzix_v1.0.img](https://github.com/clockworkpi/PicoCalc/blob/master/Bin/PicoCalc%20SD/firmware/PicoCalc_Fuzix_v1.0.img)
-
-- Flash the image to the second partition:
 ```bash
-sudo dd if=filesystem.img of=/dev/sdb2
+sudo dd if=filesystem.img of=/dev/SECOND_PARTITION conv=nocreat,fsync
 ```
 
 ## Example Partition Layout
@@ -111,5 +120,5 @@ Device     Boot     Start       End   Sectors  Size Id Type
 /dev/sdb2       124669952 124735487     65536   32M 83 Linux
 ```
 
-Now your SD card is ready for PicoCalc, FUZIX, and other supported firmware!
+Eject the card safely before using it in the PicoCalc.
 

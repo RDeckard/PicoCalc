@@ -7,7 +7,7 @@ All the operations in this document are performed in a Linux environment. A basi
 git clone https://github.com/EtchedPixels/FUZIX.git
 cd FUZIX
 
-git reset --hard f0d56efd5ba70211c4c2d0b084a154fcff30ac5a
+git switch --detach f0d56efd5ba70211c4c2d0b084a154fcff30ac5a
 
 git clone  https://github.com/clockworkpi/PicoCalc.git #get patch code
 
@@ -22,7 +22,7 @@ make world
 ```
 git clone https://github.com/EtchedPixels/FUZIX.git
 cd FUZIX
-git reset --hard c1ff46910d8a3c66e19d730527e5e2493bd324c3
+git switch --detach c1ff46910d8a3c66e19d730527e5e2493bd324c3
 git clone  https://github.com/clockworkpi/PicoCalc.git #get patch code
 git apply PicoCalc/Code/FUZIX/fuzix1.1.patch
 export PICO_SDK_PATH=/to/where/your/pico/sdk/is
@@ -31,8 +31,8 @@ make TARGET=rpipico SUBTARGET=pico2
 
 ```
 
-Copy `build/fuzix.uf2` into picocalc like every pico device 
+Back up your files before [installing a standalone image](../README.md) such as `build/fuzix.uf2`.
 
 # Pre-compiled uf2
-- https://github.com/clockworkpi/PicoCalc/blob/master/Bin/PicoCalc%20SD/firmware/PicoCalc_Fuzix_v1.0.uf2  
-- https://github.com/clockworkpi/PicoCalc/blob/master/Bin/PicoCalc_Fuzix_v1.1_pico2.uf2
+- [Pico 1 · FUZIX 1.0](../../Bin/PicoCalc%20SD/pico1-apps/PicoCalc_Fuzix_v1.0.uf2)
+- [Pico 2 · FUZIX 1.1](../../Bin/PicoCalc_Fuzix_v1.1_pico2.uf2)

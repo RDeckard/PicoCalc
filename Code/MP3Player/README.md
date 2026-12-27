@@ -34,24 +34,23 @@ tar xvf arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi.tar.xz
 
 set **YAHAL_DIR** to the path of your local YAHAL location
 ```bash
-export YAHAL_DIR=/wherever/yahal/is
+export YAHAL_DIR="$PWD/YAHAL"
 ```
 set **arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin** in your $PATH 
 
 ```bash
-export PATH=/wherever/arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin/is:$PATH
+export PATH="$PWD/arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin:$PATH"
 ```
 
 then
  
 ```bash
-mkdir build
-cd build
-cmake ..
-make
+cd PicoCalc/Code/MP3Player
+cmake -S . -B build
+cmake --build build
 ```
 
-Copy pico-mp3-player.uf2 to picocalc
+The Pico 1 image is `build/pico-mp3-player.uf2`. [Back up your files before flashing.](../README.md)
 
 ### Notes
 Currently only supports up to **64** mp3 files, and only ascii characters are legal mp3 filename.
@@ -65,6 +64,6 @@ Without this great project YAHAL, mp3 playback on pico would be a pain
 
 ## Pre-compiled uf2
 
-https://github.com/clockworkpi/PicoCalc/blob/master/Bin/PicoCalc%20SD/firmware/PicoCalc_MP3Player_v0.5.uf2
+[Pico 1 · MP3 Player 0.5](../../Bin/PicoCalc%20SD/pico1-apps/PicoCalc_MP3Player_v0.5.uf2)
 
 

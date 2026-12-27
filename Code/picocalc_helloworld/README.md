@@ -16,7 +16,9 @@ make
 
 ## How to Upload UF2 
 
-Uploading a UF2 file to the Raspberry Pi Pico on a Linux system is straightforward. Here’s how you can do it:
+[Back up your files before using USB BOOTSEL](../README.md). The example
+below uses a Pico 1 mounted at `/media/$USER/RPI-RP2/`. Check the actual
+mount point before copying.
 
 ### Step 1: Prepare Your Raspberry Pi Pico
 Enter Bootloader Mode:
@@ -38,7 +40,7 @@ You should see a new device (e.g., /media/$USER/RPI-RP2 or /run/media/$USER/RPI-
 
 ### Step 2: Copy the UF2 File to the Pico
 ```
-cp your_firmware.uf2 /media/$USER/RPI-RP2/
+cp picocalc_helloworld.uf2 "/media/$USER/RPI-RP2/"
 ```
 
 ### Step 3: Run it

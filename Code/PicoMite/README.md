@@ -1,4 +1,8 @@
-# How to compile PicoMite(MMBasic)
+# ClockworkPi's PicoMite patches for MMBasic
+
+These instructions target the older PicoMite source pinned below.
+For the Pico 1 and Pico 2 W builds with `CPU BOOTLOADER` and PCVOL1
+storage support, use the [PicoMite SD installation guide](https://github.com/RDeckard/PicoMite#picocalc-builds).
 
 All the operations in this document are performed in a Linux environment. A basic understanding of Linux, as well as familiarity with Git and pico sdk  development, is required.
 
@@ -7,7 +11,7 @@ All the operations in this document are performed in a Linux environment. A basi
 git clone https://github.com/cuu/PicoMite.git
 cd PicoMite
 
-git reset --hard 7df3396dd3a1070a5459af3a04df808389bfdef8
+git switch --detach 7df3396dd3a1070a5459af3a04df808389bfdef8
 
 git clone  https://github.com/clockworkpi/PicoCalc.git #get patch code
 git apply PicoCalc/Code/PicoMite/PicoMite.patch
@@ -19,11 +23,11 @@ cd build
 cmake ..
 make
 ```
-Copy `build/PicoMite.uf2` into picocalc like every pico device
+[Back up your files](../README.md) before installing the standalone `PicoMite.uf2` from the build directory.
 
 # Pre-compiled uf2
 
-https://github.com/clockworkpi/PicoCalc/blob/master/Bin/PicoCalc%20SD/firmware/PicoCalc_PicoMite_v1.0.uf2
+[PicoMite builds in Bin](../../Bin/PicoMite/README.md) and [the Pico 1 SD image](../../Bin/PicoCalc%20SD/pico1-apps/PicoMite_v6.02.01b4_beta.uf2) are prebuilt versions. Their revisions may differ from the patched source above.
 
 
 # MMBasic License

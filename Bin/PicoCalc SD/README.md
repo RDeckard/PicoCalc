@@ -1,4 +1,10 @@
 # PicoCalc SD v0.6
+
+This is ClockworkPi's Pico 1 card. Its menu and UF2 files predate the F4
+BIOS update and automatic OS backups. Keep your existing menu and
+`UF2Loader/` folder when [updating the BIOS](../../Code/picocalc_recovery/README.md).
+Back up flash and the card before installing this layout.
+
 ```
 PicoCalc SD/
 ├── BellLabs_Fine.mp3
@@ -169,9 +175,7 @@ UF2 Path: /pico1-apps/phyllosoma_kb.uf2   ([Download](https://github.com/clockwo
 
 ## PicoCalc_MP3Player_v0.5.uf2
 
-[PicoCalc_MP3Player](https://github.com/clockworkpi/PicoCalc/tree/master/Code/MP3Player)  is a simple MP3 playback program based on the [YAHAL](https://git.fh-aachen.de/Terstegge/YAHAL
-
-) framework.
+[PicoCalc_MP3Player](https://github.com/clockworkpi/PicoCalc/tree/master/Code/MP3Player)  is a simple MP3 playback program based on the [YAHAL](https://git.fh-aachen.de/Terstegge/YAHAL) framework.
 
 UF2 Path: /pico1-apps/PicoCalc_MP3Player_v0.5.uf2 ([Download](https://github.com/clockworkpi/PicoCalc/tree/master/Bin/PicoCalc%20SD/pico1-apps))    
 

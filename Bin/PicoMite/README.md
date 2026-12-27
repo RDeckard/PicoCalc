@@ -1,10 +1,11 @@
 # PicoMite for PicoCalc
 
-Here are pre-compiled uf2 files of PicoMite(MMBasic) for PicoCalc
+These are upstream MMBasic images for standalone installation. For
+PicoCalc builds with automatic storage backups, use the
+[PicoMite SD installation guide](https://github.com/RDeckard/PicoMite#picocalc-builds).
 
-- PicoMite_PICORP2350_V6.00.02xxxx.uf2  for Pico2
-- PicoMite_PICO_V6.00.xxxxx.uf2  for Pico1
-
+- [Pico 1](PicoMite_PICO_V6.00.02RC23.uf2)
+- [Pico 2](PicoMite_PICORP2350_V6.00.02RC23.uf2)
 
 Original source:
 

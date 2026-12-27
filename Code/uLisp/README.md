@@ -34,9 +34,9 @@ Original document reference: https://github.com/earlephilhower/arduino-pico/blob
 ```
 git clone https://github.com/technoblogy/ulisp-arm.git
 
-cd uLisp-arm
+cd ulisp-arm
 
-git reset --hard 97e61151dfb236311089abd3e89029e367613f70  #Switch to the required version
+git switch --detach 97e61151dfb236311089abd3e89029e367613f70
 
 git clone  https://github.com/clockworkpi/PicoCalc.git #get patch code
 
@@ -70,7 +70,7 @@ git clone https://github.com/cuu/arduino_picocalc_kbd.git
 
 In arduino ide ,config board and other arguments  
 
-Put pico in BOOTSEL mode by pressing BOOTSEL key and power on it  
+[Back up your files](../README.md), then power on the Pico while holding BOOTSEL.
 
 Hit the upload button in arduino ide  
 
@@ -82,6 +82,6 @@ It should be noted that uLisp's default serial port speed is **9600**
 
 
 ## Pre-compiled uf2
-https://github.com/clockworkpi/PicoCalc/blob/master/Bin/PicoCalc%20SD/firmware/PicoCalc_uLisp_v1.1.uf2
+[Pico 1 · uLisp 1.1](../../Bin/PicoCalc%20SD/pico1-apps/PicoCalc_uLisp_v1.1.uf2)
 
 

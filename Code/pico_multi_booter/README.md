@@ -1,10 +1,10 @@
 # PicoCalc multi booter
 
-Here is a bootloader for PicoCalc combined slightly modified [PicoMite](https://github.com/madcock/PicoMiteAllVersions) and [SD boot](https://github.com/adwuard/Picocalc_SD_Boot)   
-
-- Pico1 
-- No sdcard inserted,load default app to run from flash. 
-- Sdcard inserted, SD boot menu will show up, load third pico app bin to run at FLASH TARGET OFFSET 2048k-200k
+This older Pico 1 bootloader combines a modified [PicoMite](https://github.com/madcock/PicoMiteAllVersions)
+and [SD boot](https://github.com/adwuard/Picocalc_SD_Boot). Without a card,
+it starts the application in flash. With a card, its menu loads specially
+linked `.bin` files from `/firmware`. It cannot install UF2 Loader packages
+or update the motherboard BIOS with F4.
 
 ## How to compile
 ```
@@ -18,21 +18,14 @@ make
 ```
 ## How to run 
 
-Just copy **combined.uf2** into PicoCalc
+[Back up the Pico first](../README.md). Installing `build/combined.uf2`
+in USB BOOTSEL mode replaces the existing Pico bootloader and application.
 
-
-## PicoMite
-configuration.h
-```
-#define FLASH_TARGET_OFFSET (968 * 1024)
-```
-
-## sd_boot
-
-config.h
-```
-#define SD_BOOT_FLASH_OFFSET         (200 * 1024)
-```
+The application starts at the 200 KiB offset in
+[sd_boot/config.h](sd_boot/config.h). The bundled PicoMite reserves
+flash for its data starting at 1080 KiB in
+[picomite/configuration.h](picomite/configuration.h). A different
+application can overwrite that data.
 
 ### SD Card Application Build and Deployment
 **Important Note:**   

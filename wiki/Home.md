@@ -2,7 +2,8 @@
 
 # 📝 Contributing to the PicoCalc Wiki
 
-Thank you for your interest in contributing to the PicoCalc Wiki!
+For the RD7 BIOS and V4 recovery loader, see the [F4 guide for this fork](https://github.com/RDeckard/PicoCalc/blob/master/Code/picocalc_recovery/README.md).
+The Arduino upload and SD formatting guides describe ClockworkPi's original setup.
 
 To keep everything organized and consistent, please follow these guidelines when editing or adding wiki pages.
 
@@ -29,19 +30,16 @@ To keep everything organized and consistent, please follow these guidelines when
 
 4. **Automatic Wiki Update**
 
-   - Once your PR is merged, all files under the `wiki/` directory will be published automatically to the GitHub Wiki at:  
-     👉 [https://github.com/clockworkpi/PicoCalc/wiki](https://github.com/clockworkpi/PicoCalc/wiki)
+   - The upstream repository publishes changes under `wiki/` on its master branch to the [ClockworkPi wiki](https://github.com/clockworkpi/PicoCalc/wiki). A change in a fork stays in the fork.
 
 ---
 
 ## ✅ Example Workflow
 
+Fork [clockworkpi/PicoCalc](https://github.com/clockworkpi/PicoCalc) on GitHub, then replace `YOUR-USERNAME` with your account name.
+
 ```bash
-# Clone the repository
-fork https://github.com/clockworkpi/PicoCalc.git # fork your own copy of PicoCalc repo
-
-
-git clone https://github.com/Anonymous/PicoCalc.git
+git clone https://github.com/YOUR-USERNAME/PicoCalc.git
 cd PicoCalc
 
 # Create a new branch

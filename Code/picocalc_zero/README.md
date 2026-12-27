@@ -12,7 +12,7 @@ git clone  https://github.com/raspberrypi/linux
 
 cd linux
 
-git reset --hard 0afb5e98488aed7017b9bf321b575d0177feb7ed
+git switch --detach 0afb5e98488aed7017b9bf321b575d0177feb7ed
 
 wget https://raw.githubusercontent.com/clockworkpi/PicoCalc/refs/heads/master/Code/picocalc_zero/kernel.patch
 
@@ -71,13 +71,11 @@ Branch: `rpi-6.18.y`
 
 ### How to compile
 ```
-git clone --depth=1 --branch rpi-6.18.y https://github.com/raspberrypi/linux
-
-cd linux
-
-git reset --hard b3495ea401d709af0701a85babcba5e3d788a602
-
-git apply 1.patch
+# Start in Code/picocalc_zero with 1.patch
+git clone --single-branch --branch rpi-6.18.y https://github.com/raspberrypi/linux linux-arm64
+cd linux-arm64
+git switch --detach b3495ea401d709af0701a85babcba5e3d788a602
+git apply ../1.patch
 
 KERNEL=kernel8
 make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- bcm2711_defconfig

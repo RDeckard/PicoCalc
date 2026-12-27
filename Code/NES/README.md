@@ -18,7 +18,7 @@ cmake ..
 make
 ```
 
-Copy picocalc_nes.uf2 into picocalc
+[Back up your files](../README.md) before installing `picocalc_nes.uf2`.
 
 use up/down key to select *.nes rom, 
 * \- key is select
@@ -32,6 +32,7 @@ Due to the limitation of Pico memory, only ROMs with a size less than or equal t
 
 # Pre-compiled uf2
 
-https://github.com/clockworkpi/PicoCalc/blob/master/Bin/PicoCalc%20SD/firmware/PicoCalc_NES_v1.0.uf2
+- [Pico 1 · NES 1.0](../../Bin/PicoCalc%20SD/pico1-apps/PicoCalc_NES_v1.0.uf2)
+- [Pico 2 · NES 1.0](../../Bin/PicoCalc_NES_v1.0_pico2.uf2)
 
 

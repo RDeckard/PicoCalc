@@ -15,12 +15,12 @@ This repository provides a template demo application utilizing the LVGL graphics
 
 ## Build Instructions
 ```bash
-# Clone the LVGL submodule (one-time setup)
-git submodule update --init --recursive
+# From the repository root, initialise LVGL
+git submodule update --init --recursive Code/picocalc_lvgl_graphics_demo/lib/lvgl/lvgl
 
 # ------------------------------
 # Navigate to the demo project directory
-cd {path_to_this_demo}
+cd Code/picocalc_lvgl_graphics_demo
 
 # Create and enter the build directory
 mkdir build
@@ -35,20 +35,18 @@ make
 ```
 
 
-## Build for Pico 1(RP2040) or Pico 2(RP2350)
-if you are using other pico board, you could select a board type from the `CMakeLists.txt`
+## Build for Pico 1 (RP2040) or Pico 2 (RP2350)
 
-```cmake
-# Setup board for Pico 1
-set(PICO_BOARD pico)
-
-# Setup board for Pico 2W
-# set(PICO_BOARD pico2)
-```
+Choose the board in [CMakeLists.txt](CMakeLists.txt) before configuring.
+Use `set(PICO_BOARD pico)` for Pico 1 or `set(PICO_BOARD pico2)` for
+Pico 2. Keep only one selection active and use a fresh build directory
+when switching boards.
 
 ## How to Upload UF2 
 
-Uploading a UF2 file to the Raspberry Pi Pico on a Linux system is straightforward. Here’s how you can do it:
+[Back up your files before using USB BOOTSEL](../README.md). The example
+below uses a Pico 1 mounted at `/media/$USER/RPI-RP2/`. Check the actual
+mount point before copying.
 
 ### Step 1: Prepare Your Raspberry Pi Pico
 Enter Bootloader Mode:
@@ -58,7 +56,7 @@ Enter Bootloader Mode:
 - Release the BOOTSEL button.
 - Check If the Pico Is Recognized:
 
-Your Pico should appear as a mass storage device named RPI-RP2.
+A Pico 1 appears as `RPI-RP2`. On Pico 2 look for `RP2350`.
 
 Verify using the following command:
 
@@ -70,7 +68,7 @@ You should see a new device (e.g., /media/$USER/RPI-RP2 or /run/media/$USER/RPI-
 
 ### Step 2: Copy the UF2 File to the Pico
 ```
-cp your_firmware.uf2 /media/$USER/RPI-RP2/
+cp pico_lvgl_display_demo.uf2 "/media/$USER/RPI-RP2/"
 ```
 
 ### Step 3: Run it

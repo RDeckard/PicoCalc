@@ -69,7 +69,9 @@ make -j$(nproc) blink
 If successful, this will generate a `blink.uf2` file inside `build/blink/`.
 
 ## Step 6: Flash the Firmware
-To flash the firmware to your Pico:
+This example uses a standard Pico 1. Back up your files before flashing.
+Writing a standalone application over USB may replace an existing Pico
+bootloader and bypass the SD menu's backup procedure.
 
 1. Hold down the **BOOTSEL** button on the Pico.
 2. Plug it into your computer via USB then release **BOOTSEL**.
@@ -83,17 +85,11 @@ To flash the firmware to your Pico:
 The Pico will automatically reboot and start running the Blink program.
 
 ## Step 7: Verify Everything Works
-To check if your Pico is working correctly, unplug micro-usb, plug PicoCalc to your computer via USB Type-C ,and press Power On
-
-Note: On PicoCalc, the default serial port of the Pico is the **USB Type-C** port, not its built-in Micro USB port.  
-
-you can use `minicom` or `screen` to monitor serial output:
-```bash
-sudo apt install -y minicom
-minicom -b 115200 -o -D /dev/ttyACM0
-```
-
-Press **Ctrl+A, then Z**, and select **Quit** when finished.
+Once the Pico restarts, look for its onboard LED blinking. This example
+does not print to a serial terminal. For applications using UART, disconnect
+the Pico's Micro-USB cable, connect the PicoCalc motherboard via USB-C and
+power on. Select the serial port that appeared on your computer and use
+the baud rate configured by the application.
 
 ## Conclusion
 You now have the Raspberry Pi Pico SDK set up on Linux and successfully flashed firmware onto your Pico. 
